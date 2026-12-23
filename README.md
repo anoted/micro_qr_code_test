@@ -10,26 +10,36 @@ Live camera Micro QR code detector with a FastAPI web interface powered by `zxin
 
 ## Quick Start
 
-Install dependencies (e.g. in your conda environment):
+Run the start script — it automatically creates `.venv`, installs dependencies from `requirements.txt`, and starts the web server:
 
 ```bash
-pip install fastapi uvicorn opencv-python zxing-cpp segno python-multipart numpy
-```
-
-Run the webapp:
-
-```bash
-python app.py
+./start.sh
 ```
 
 Then open `http://localhost:8000` in your browser.
 
+To force-reinstall dependencies into `.venv`:
+
+```bash
+./start.sh --setup
+```
+
+### Manual venv Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
 ### Environment Variables
 - `CAMERA_INDEX` (default: `0`) — V4L2 camera index (`/dev/video0`)
 - `PORT` (default: `8000`) — HTTP server port
+- `VENV_DIR` (default: `.venv`) — Virtual environment directory
 
 ## Self-Test
 
 ```bash
-python test_detector.py
+.venv/bin/python test_detector.py
 ```
