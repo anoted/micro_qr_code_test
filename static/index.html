@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Micro QR Code Detector</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    header {
+      max-width: 1360px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-group { display: flex; align-items: center; gap: 12px; }
+    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+    .dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .layout {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .video-wrap {
+      position: relative;
+      background: #020617;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .controls {
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+    }
+    label.ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    select, input[type="text"], button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent-2); background: #263449; }
+    button.primary { background: #065f46; border-color: var(--accent); }
+    button.primary:hover { background: #047857; }
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .card-body { padding: 14px 16px; }
+    .det-box {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      margin-bottom: 10px;
+    }
+    .det-box:last-child { margin-bottom: 0; }
+    .det-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1rem;
+      word-break: break-all;
+      margin: 6px 0;
+    }
+    .det-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+    .empty { color: var(--muted); font-size: 0.86rem; text-align: center; padding: 14px 0; }
+    .history-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hist-item {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .hist-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+    }
+    .hist-time { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .gen-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .gen-row input { flex: 1; min-width: 0; }
+    .gen-preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+    }
+    .gen-preview img { max-width: 170px; image-rendering: pixelated; }
+    .gen-hint { font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+    .upload-row { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+    .upload-res { margin-top: 8px; font-size: 0.82rem; color: var(--accent-2); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Micro QR Code Detector</h1>
+      <span class="pill"><span id="camDot" class="dot"></span><span id="camState">Connecting...</span></span>
+    </div>
+    <div class="stats">
+      <span class="pill" id="resPill">--</span>
+      <span class="pill" id="fpsPill">-- fps</span>
+      <span class="pill" id="latPill">-- ms</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="video-wrap">
+        <img id="stream" src="/video_feed" alt="Live camera feed" />
+      </div>
+      <div class="controls">
+        <label class="ctrl">
+          Mode
+          <select id="modeSelect">
+            <option value="micro_only">Micro QR Only</option>
+            <option value="micro_and_rmqr">Micro QR + rMQR</option>
+            <option value="all_qr">Micro QR + rMQR + Standard QR</option>
+          </select>
+        </label>
+        <label class="ctrl">
+          <input type="checkbox" id="enhanceChk" checked />
+          Enhance tiny codes (CLAHE + zoom)
+        </label>
+        <label class="ctrl">
+          <input type="checkbox" id="mirrorChk" />
+          Mirror
+        </label>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head">
+          <span>Live Detection</span>
+          <span class="pill" id="liveCount">0 in frame</span>
+        </div>
+        <div class="card-body" id="liveBox">
+          <div class="empty">Hold a Micro QR code inside the reticle...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Scan History</span>
+          <button id="clearBtn" type="button">Clear</button>
+        </div>
+        <div class="card-body">
+          <div class="history-list" id="historyList">
+            <div class="empty">No scans yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Test Micro QR Helper</span></div>
+        <div class="card-body">
+          <div class="gen-row">
+            <input id="genInput" type="text" value="MICRO-42" maxlength="35" placeholder="Max 35 chars" />
+            <button id="genBtn" class="primary" type="button">Generate</button>
+          </div>
+          <div class="gen-preview">
+            <img id="genImg" src="/api/generate-micro-qr?text=MICRO-42" alt="Sample Micro QR" />
+          </div>
+          <div class="gen-hint">Open on your phone or point the camera at a printed Micro QR, or test an image file below:</div>
+          <div class="upload-row">
+            <input id="fileInput" type="file" accept="image/*" />
+          </div>
+          <div class="upload-res" id="uploadRes"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const camDot = document.getElementById("camDot");
+    const camState = document.getElementById("camState");
+    const resPill = document.getElementById("resPill");
+    const fpsPill = document.getElementById("fpsPill");
+    const latPill = document.getElementById("latPill");
+    const liveCount = document.getElementById("liveCount");
+    const liveBox = document.getElementById("liveBox");
+    const historyList = document.getElementById("historyList");
+    const modeSelect = document.getElementById("modeSelect");
+    const enhanceChk = document.getElementById("enhanceChk");
+    const mirrorChk = document.getElementById("mirrorChk");
+    const clearBtn = document.getElementById("clearBtn");
+    const genInput = document.getElementById("genInput");
+    const genBtn = document.getElementById("genBtn");
+    const genImg = document.getElementById("genImg");
+    const fileInput = document.getElementById("fileInput");
+    const uploadRes = document.getElementById("uploadRes");
+
+    let syncedSettings = false;
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard?.writeText(text);
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1000);
+    }
+
+    async function pushSettings() {
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: modeSelect.value,
+          enhance: enhanceChk.checked,
+          mirror: mirrorChk.checked,
+        }),
+      });
+    }
+
+    modeSelect.addEventListener("change", pushSettings);
+    enhanceChk.addEventListener("change", pushSettings);
+    mirrorChk.addEventListener("change", pushSettings);
+
+    clearBtn.addEventListener("click", async () => {
+      await fetch("/api/history/clear", { method: "POST" });
+    });
+
+    genBtn.addEventListener("click", () => {
+      const t = genInput.value.trim() || "MICRO-42";
+      genImg.src = `/api/generate-micro-qr?text=${encodeURIComponent(t)}&t=${Date.now()}`;
+    });
+
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files?.[0];
+      if (!f) return;
+      const fd = new FormData();
+      fd.append("file", f);
+      uploadRes.textContent = "Scanning...";
+      const res = await fetch("/api/scan-image", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        uploadRes.textContent = data.detail || "Scan failed";
+        return;
+      }
+      if (data.detections.length === 0) {
+        uploadRes.textContent = "No Micro QR detected in uploaded image.";
+      } else {
+        uploadRes.textContent = data.detections
+          .map(d => `[${d.format}] ${d.text}`)
+          .join(" | ");
+      }
+    });
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+
+        camDot.classList.toggle("live", data.camera_ok);
+        camState.textContent = data.camera_ok
+          ? `Camera /dev/video${data.camera_index}`
+          : (data.camera_error || "Camera offline");
+
+        resPill.textContent = data.resolution.width
+          ? `${data.resolution.width}x${data.resolution.height}`
+          : "--";
+        fpsPill.textContent = `${data.fps} fps`;
+        latPill.textContent = `detect ${data.detect_ms} ms`;
+
+        if (!syncedSettings) {
+          modeSelect.value = data.settings.mode;
+          enhanceChk.checked = data.settings.enhance;
+          mirrorChk.checked = data.settings.mirror;
+          syncedSettings = true;
+        }
+
+        const dets = data.detections || [];
+        liveCount.textContent = `${dets.length} in frame`;
+        if (dets.length === 0) {
+          liveBox.innerHTML = `<div class="empty">Hold a Micro QR code inside the reticle...</div>`;
+        } else {
+          liveBox.innerHTML = dets.map((d, i) => `
+            <div class="det-box">
+              <div class="det-meta">
+                <span class="badge">${esc(d.format)}</span>
+                <span>EC: ${esc(d.ec_level || "-")} · ${d.orientation}°</span>
+              </div>
+              <div class="det-text">${esc(d.text)}</div>
+              <button type="button" data-copy="${i}">Copy</button>
+            </div>
+          `).join("");
+          liveBox.querySelectorAll("button[data-copy]").forEach((btn, i) => {
+            btn.addEventListener("click", () => copyText(dets[i].text, btn));
+          });
+        }
+
+        const hist = data.history || [];
+        if (hist.length === 0) {
+          historyList.innerHTML = `<div class="empty">No scans yet.</div>`;
+        } else {
+          historyList.innerHTML = hist.map((h, i) => `
+            <div class="hist-item">
+              <div>
+                <div class="hist-text">${esc(h.text)}</div>
+                <div class="hist-time">${esc(h.format)} · ${new Date(h.timestamp * 1000).toLocaleTimeString()}</div>
+              </div>
+              <button type="button" data-hcopy="${i}">Copy</button>
+            </div>
+          `).join("");
+          historyList.querySelectorAll("button[data-hcopy]").forEach((btn, i) => {
+            btn.addEventListener("click", () => copyText(hist[i].text, btn));
+          });
+        }
+      } catch (err) {
+        camDot.classList.remove("live");
+        camState.textContent = "Server disconnected";
+      }
+    }
+
+    setInterval(poll, 350);
+    poll();
+  </script>
+</body>
+</html>
